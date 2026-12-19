@@ -1,0 +1,3 @@
+# HAT sample configuration
+
+bind_addr = "0.0.0.0:3000"
