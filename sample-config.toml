@@ -1,3 +1,6 @@
 # HAT sample configuration
 
 bind_addr = "0.0.0.0:3000"
+
+# Optional: write logs to this file instead of stderr (appends if it exists).
+# log_file = "hat.log"

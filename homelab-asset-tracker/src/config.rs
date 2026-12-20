@@ -1,11 +1,36 @@
 use serde::Deserialize;
-use std::{env, error::Error, ffi::OsString, fs, io, path::PathBuf};
+use std::{
+    env,
+    error::Error,
+    ffi::OsString,
+    fs::{self, OpenOptions},
+    io,
+    path::PathBuf,
+};
 
 const DEFAULT_CONFIG_PATH: &str = "/etc/hat.toml";
 
 #[derive(Deserialize)]
 pub struct Config {
     pub bind_addr: String,
+    #[serde(default)]
+    pub log_file: Option<PathBuf>,
+}
+
+impl Config {
+    pub fn init_logging(&self) -> io::Result<()> {
+        if let Some(log_file) = &self.log_file {
+            let file = OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(log_file)?;
+            tracing_subscriber::fmt().with_writer(file).init();
+        } else {
+            tracing_subscriber::fmt().init();
+        }
+
+        Ok(())
+    }
 }
 
 fn config_path(cli_path: Option<OsString>, env_path: Option<OsString>) -> PathBuf {
@@ -62,5 +87,16 @@ mod tests {
         let config: Config = toml::from_str("bind_addr = \"127.0.0.1:8080\"").unwrap();
 
         assert_eq!(config.bind_addr, "127.0.0.1:8080");
+        assert_eq!(config.log_file, None);
+    }
+
+    #[test]
+    fn config_deserializes_optional_log_file() {
+        let config: Config = toml::from_str(
+            "bind_addr = \"127.0.0.1:8080\"\nlog_file = \"hat.log\"",
+        )
+        .unwrap();
+
+        assert_eq!(config.log_file, Some(PathBuf::from("hat.log")));
     }
 }
